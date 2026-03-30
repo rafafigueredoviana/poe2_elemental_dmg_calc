@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PoE2 Elemental Resistance Damage Optimizer</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #0f172a;
+    color: #e2e8f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.container {
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 12px;
+    width: 600px;
+}
+
+.slider-group {
+    display: grid;
+    grid-template-columns: 200px 1fr 60px 60px;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+input[type="number"] {
+    width: 60px;
+    padding: 4px;
+    border-radius: 6px;
+    border: none;
+    text-align: right;
+}
+
+.label-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tooltip {
+    position: relative;
+    cursor: help;
+}
+
+.tooltip-text {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    bottom: 130%;
+    left: 0;
+    background: #020617;
+    padding: 8px;
+    border-radius: 6px;
+    width: 220px;
+    font-size: 12px;
+    transition: 0.2s;
+}
+
+.tooltip:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+.small-btn {
+    padding: 2px 6px;
+    font-size: 12px;
+    border-radius: 4px;
+    border: none;
+    background: #334155;
+    color: white;
+    cursor: pointer;
+}
+
+.small-btn:hover {
+    background: #475569;
+}
+
+.result {
+    margin-top: 20px;
+    padding: 15px;
+    background: #020617;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.big {
+    font-size: 22px;
+    color: #38bdf8;
+}
+
+#weights, #optResult {
+    margin-top: 10px;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2> PoE2 Damage Optimizer</h2>
+
+<div class="slider-group">
+<label>Base Damage</label>
+<input type="number" id="base" value="30000">
+<div></div><div></div>
+</div>
+
+<!-- STATS -->
+
+<div class="slider-group">
+<div class="label-wrap tooltip">
+Enemy Res
+<button class="small-btn" data-stat="res" data-delta="-10">-</button>
+<button class="small-btn" data-stat="res" data-delta="10">+</button>
+<span class="tooltip-text">Enemy base resistance</span>
+</div>
+<input type="range" id="res" min="-100" max="100" value="50">
+<input type="number" id="resInput">
+<div id="resVal"></div>
+</div>
+
+<div class="slider-group">
+<div class="label-wrap tooltip">
+Exposure
+<button class="small-btn" data-stat="exp" data-delta="-10">-</button>
+<button class="small-btn" data-stat="exp" data-delta="10">+</button>
+<span class="tooltip-text">Reduces resistance</span>
+</div>
+<input type="range" id="exp" min="0" max="100" value="20">
+<input type="number" id="expInput">
+<div id="expVal"></div>
+</div>
+
+<div class="slider-group">
+<div class="label-wrap tooltip">
+Curse
+<button class="small-btn" data-stat="curse" data-delta="-10">-</button>
+<button class="small-btn" data-stat="curse" data-delta="10">+</button>
+<span class="tooltip-text">Curse reduction</span>
+</div>
+<input type="range" id="curse" min="0" max="100" value="30">
+<input type="number" id="curseInput">
+<div id="curseVal"></div>
+</div>
+
+<div class="slider-group">
+<div class="label-wrap tooltip">
+Penetration
+<button class="small-btn" data-stat="pen" data-delta="-10">-</button>
+<button class="small-btn" data-stat="pen" data-delta="10">+</button>
+<span class="tooltip-text">Only applies if resistance > 0</span>
+</div>
+<input type="range" id="pen" min="0" max="100" value="20">
+<input type="number" id="penInput">
+<div id="penVal"></div>
+</div>
+
+<div class="slider-group">
+<div class="label-wrap tooltip">
+Shock
+<button class="small-btn" data-stat="shock" data-delta="-10">-</button>
+<button class="small-btn" data-stat="shock" data-delta="10">+</button>
+<span class="tooltip-text">Damage taken increase</span>
+</div>
+<input type="range" id="shock" min="0" max="100" value="20">
+<input type="number" id="shockInput">
+<div id="shockVal"></div>
+</div>
+
+<div class="result">
+<div id="finalMult" class="big"></div>
+<div id="finalDamage"></div>
+<div id="gain"></div>
+<div id="suggestion"></div>
+
+<h4>📊 Stat Value (per +1%)</h4>
+<div id="weights"></div>
+
+<h4>🧠 Auto Optimize</h4>
+Points:
+<input type="number" id="points" value="50">
+<button id="runOpt">Run</button>
+
+<div id="optResult"></div>
+</div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+const stats = ["res","exp","curse","pen","shock"];
+
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+function calc(r,e,c,p,s){
+    let actual = r - e - c;
+    let effectivePen = Math.min(p, Math.max(actual, 0));
+    let effective = actual - effectivePen;
+    return (1 - effective/100)*(1 + s/100);
+}
+
+function getVals(){
+    return {
+        r:+document.getElementById("res").value,
+        e:+document.getElementById("exp").value,
+        c:+document.getElementById("curse").value,
+        p:+document.getElementById("pen").value,
+        s:+document.getElementById("shock").value
+    };
+}
+
+function update(){
+    const base = +document.getElementById("base").value;
+
+    const {r,e,c,p,s} = getVals();
+
+    stats.forEach(stat=>{
+        const slider = document.getElementById(stat);
+        document.getElementById(stat+"Val").innerText = slider.value + "%";
+        document.getElementById(stat+"Input").value = slider.value;
+    });
+
+    const mult = calc(r,e,c,p,s);
+    const final = base * mult;
+
+    document.getElementById("finalMult").innerText = "Multiplier: " + mult.toFixed(2) + "x";
+    document.getElementById("finalDamage").innerText = "Final Damage: " + final.toFixed(0);
+    document.getElementById("gain").innerText = "Gain: +" + ((mult-1)*100).toFixed(1) + "%";
+
+    const options = {
+        Exposure: calc(r,e+10,c,p,s),
+        Curse: calc(r,e,c+10,p,s),
+        Penetration: calc(r,e,c,p+10,s),
+        Shock: calc(r,e,c,p,s+10)
+    };
+
+    const best = Object.entries(options).sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById("suggestion").innerText = "👉 Best upgrade: +" + best[0];
+
+    const baseVal = mult;
+    function w(v){ return ((v/baseVal)-1)*100; }
+
+    document.getElementById("weights").innerHTML = `
+    Exposure: +${w(calc(r,e+1,c,p,s)).toFixed(2)}%<br>
+    Curse: +${w(calc(r,e,c+1,p,s)).toFixed(2)}%<br>
+    Penetration: +${w(calc(r,e,c,p+1,s)).toFixed(2)}%<br>
+    Shock: +${w(calc(r,e,c,p,s+1)).toFixed(2)}%
+    `;
+}
+
+function adjust(stat,delta){
+    const el = document.getElementById(stat);
+    el.value = clamp(+el.value + delta, +el.min, +el.max);
+    update();
+}
+
+function optimize(){
+    let pts = +document.getElementById("points").value;
+    let {r,e,c,p,s} = getVals();
+
+    let alloc = {Exposure:0,Curse:0,Penetration:0,Shock:0};
+
+    for(let i=0;i<pts;i++){
+        const options = {
+            Exposure: calc(r,e+1,c,p,s),
+            Curse: calc(r,e,c+1,p,s),
+            Penetration: calc(r,e,c,p+1,s),
+            Shock: calc(r,e,c,p,s+1)
+        };
+
+        const max = Math.max(...Object.values(options));
+        const bestList = Object.entries(options).filter(x=>x[1]===max);
+        const pick = bestList[Math.floor(Math.random()*bestList.length)][0];
+
+        alloc[pick]++;
+
+        if(pick==="Exposure") e++;
+        if(pick==="Curse") c++;
+        if(pick==="Penetration") p++;
+        if(pick==="Shock") s++;
+    }
+
+    const final = calc(r,e,c,p,s);
+
+    document.getElementById("optResult").innerHTML = `
+    Exposure: +${alloc.Exposure}<br>
+    Curse: +${alloc.Curse}<br>
+    Penetration: +${alloc.Penetration}<br>
+    Shock: +${alloc.Shock}<br><br>
+    Final Multiplier: ${final.toFixed(2)}x
+    `;
+}
+
+// listeners
+stats.forEach(stat=>{
+    document.getElementById(stat).addEventListener("input", update);
+    document.getElementById(stat+"Input").addEventListener("input", e=>{
+        const slider = document.getElementById(stat);
+        slider.value = clamp(+e.target.value, +slider.min, +slider.max);
+        update();
+    });
+});
+
+document.querySelectorAll(".small-btn").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+        adjust(btn.dataset.stat, +btn.dataset.delta);
+    });
+});
+
+document.getElementById("base").addEventListener("input", update);
+document.getElementById("runOpt").addEventListener("click", optimize);
+
+update();
+
+});
+</script>
+
+</body>
+</html>
