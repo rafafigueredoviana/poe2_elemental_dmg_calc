@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>PoE2 Elemental Resistance Damage Optimizer</title>
+<title>PoE2 Damage Optimizer</title>
 
 <style>
 body {
@@ -44,28 +44,9 @@ input[type="number"] {
     gap: 6px;
 }
 
-.tooltip {
-    position: relative;
-    cursor: help;
-}
-
+/* TOOLTIP DISABLED */
 .tooltip-text {
-    visibility: hidden;
-    opacity: 0;
-    position: absolute;
-    bottom: 130%;
-    left: 0;
-    background: #020617;
-    padding: 8px;
-    border-radius: 6px;
-    width: 220px;
-    font-size: 12px;
-    transition: 0.2s;
-}
-
-.tooltip:hover .tooltip-text {
-    visibility: visible;
-    opacity: 1;
+    display: none !important;
 }
 
 .small-btn {
@@ -106,7 +87,7 @@ input[type="number"] {
 
 <div class="container">
 
-<h2> PoE2 Damage Optimizer</h2>
+<h2>PoE 2 Elemental Damage Optimizer</h2>
 
 <div class="slider-group">
 <label>Base Damage</label>
@@ -117,11 +98,10 @@ input[type="number"] {
 <!-- STATS -->
 
 <div class="slider-group">
-<div class="label-wrap tooltip">
+<div class="label-wrap">
 Enemy Res
 <button class="small-btn" data-stat="res" data-delta="-10">-</button>
 <button class="small-btn" data-stat="res" data-delta="10">+</button>
-<span class="tooltip-text">Enemy base resistance</span>
 </div>
 <input type="range" id="res" min="-100" max="100" value="50">
 <input type="number" id="resInput">
@@ -129,23 +109,21 @@ Enemy Res
 </div>
 
 <div class="slider-group">
-<div class="label-wrap tooltip">
+<div class="label-wrap">
 Exposure
 <button class="small-btn" data-stat="exp" data-delta="-10">-</button>
 <button class="small-btn" data-stat="exp" data-delta="10">+</button>
-<span class="tooltip-text">Reduces resistance</span>
 </div>
-<input type="range" id="exp" min="0" max="100" value="20">
+<input type="range" id="exp" min="0" max="100" value="25">
 <input type="number" id="expInput">
 <div id="expVal"></div>
 </div>
 
 <div class="slider-group">
-<div class="label-wrap tooltip">
+<div class="label-wrap">
 Curse
 <button class="small-btn" data-stat="curse" data-delta="-10">-</button>
 <button class="small-btn" data-stat="curse" data-delta="10">+</button>
-<span class="tooltip-text">Curse reduction</span>
 </div>
 <input type="range" id="curse" min="0" max="100" value="30">
 <input type="number" id="curseInput">
@@ -153,11 +131,10 @@ Curse
 </div>
 
 <div class="slider-group">
-<div class="label-wrap tooltip">
+<div class="label-wrap">
 Penetration
 <button class="small-btn" data-stat="pen" data-delta="-10">-</button>
 <button class="small-btn" data-stat="pen" data-delta="10">+</button>
-<span class="tooltip-text">Only applies if resistance > 0</span>
 </div>
 <input type="range" id="pen" min="0" max="100" value="20">
 <input type="number" id="penInput">
@@ -165,11 +142,10 @@ Penetration
 </div>
 
 <div class="slider-group">
-<div class="label-wrap tooltip">
+<div class="label-wrap">
 Shock
 <button class="small-btn" data-stat="shock" data-delta="-10">-</button>
 <button class="small-btn" data-stat="shock" data-delta="10">+</button>
-<span class="tooltip-text">Damage taken increase</span>
 </div>
 <input type="range" id="shock" min="0" max="100" value="20">
 <input type="number" id="shockInput">
@@ -221,7 +197,6 @@ function getVals(){
 
 function update(){
     const base = +document.getElementById("base").value;
-
     const {r,e,c,p,s} = getVals();
 
     stats.forEach(stat=>{
@@ -301,7 +276,6 @@ function optimize(){
     `;
 }
 
-// listeners
 stats.forEach(stat=>{
     document.getElementById(stat).addEventListener("input", update);
     document.getElementById(stat+"Input").addEventListener("input", e=>{
